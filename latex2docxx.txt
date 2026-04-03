@@ -1,0 +1,172 @@
+You are a senior Python engineer.
+
+Build a CLI tool that converts LaTeX exam files (ex_test.sty format) into DOCX files.
+
+The tool must run fully inside a Linux environment (GitHub Codespaces).
+
+====================
+GOAL
+====================
+
+User runs:
+
+    python main.py input.tex
+
+Output:
+
+    output.docx
+
+====================
+PROJECT STRUCTURE
+====================
+
+/project
+  main.py
+  preprocess.py
+  tikz.py
+  converter.py
+  template.docx
+  input.tex
+
+====================
+CORE PIPELINE
+====================
+
+Step 1: preprocess LaTeX
+Step 2: extract & render TikZ → PNG
+Step 3: replace TikZ with \includegraphics
+Step 4: convert to DOCX using Pandoc
+
+====================
+PREPROCESS RULES
+====================
+
+1. Question numbering:
+   \begin{ex} → \textbf{Câu 1.}, Câu 2., ...
+
+2. \choice:
+   Convert to:
+   A. ...
+   B. ...
+   C. ...
+   D. ...
+
+   - Detect \True
+   - Correct answer:
+     \textcolor{red}{\underline{...}}
+
+3. \choiceTF:
+   Convert to:
+   a) ...
+   b) ...
+
+   - Highlight correct answer
+
+4. \shortans:
+   Convert to:
+   \textbf{Đáp án:} ...
+
+5. NO bullet lists
+
+6. Preserve:
+   - Math
+   - Vietnamese text
+
+====================
+TIKZ PROCESSING (VERY IMPORTANT)
+====================
+
+1. Detect all:
+
+   \begin{tikzpicture} ... \end{tikzpicture}
+
+2. For each block:
+
+   - Create standalone LaTeX file:
+
+     \documentclass{standalone}
+     \usepackage{tikz}
+     \begin{document}
+     <tikz code>
+     \end{document}
+
+   - Compile:
+
+     pdflatex file.tex
+
+   - Convert PDF → PNG:
+
+     pdftocairo -png file.pdf output.png
+
+3. Replace in main LaTeX:
+
+   \includegraphics[width=0.8\textwidth]{images/tikz_1.png}
+
+4. Save all images in /images
+
+====================
+DOCX CONVERSION
+====================
+
+Use:
+
+    pandoc temp.tex -o output.docx --mathml --reference-doc=template.docx
+
+Requirements:
+
+- Math → Word equation
+- UTF-8 Vietnamese
+- Images embedded
+- Font: Times New Roman size 12
+
+====================
+MAIN SCRIPT
+====================
+
+main.py:
+
+- Input argument: input.tex
+- Call:
+  preprocess.py
+  tikz.py
+  converter.py
+
+====================
+DEPENDENCIES
+====================
+
+Install automatically if missing:
+
+- pandoc
+- texlive-full
+- poppler-utils
+
+====================
+ERROR HANDLING
+====================
+
+- Invalid LaTeX → print error
+- TikZ compile fail → skip but log warning
+- Missing file → exit cleanly
+
+====================
+OUTPUT
+====================
+
+output.docx with:
+
+- Câu 1, Câu 2...
+- A B C D (no bullets)
+- correct answers red + underline
+- TikZ as images
+- equations preserved
+
+====================
+EXTRA
+====================
+
+Add optional flag:
+
+    python main.py input.tex --debug
+
+→ show intermediate files
